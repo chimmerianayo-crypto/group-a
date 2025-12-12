@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h2>{{ 'Edit FAQ' if faq else 'New FAQ' }}</h2>
+  <form method="post">
+    <label>Question
+      <input type="text" name="question" required value="{{ faq.question if faq else '' }}" />
+    </label>
+    <label>Answer
+      <textarea name="answer" required rows="6">{{ faq.answer if faq else '' }}</textarea>
+    </label>
+    <div class="grid">
+      <label>Category
+        <input type="text" name="category" value="{{ faq.category if faq else '' }}" />
+      </label>
+      <label>Keywords (comma-separated)
+        <input type="text" name="keywords" value="{{ faq.keywords if faq else '' }}" />
+      </label>
+    </div>
+    <button type="submit">{{ 'Update' if faq else 'Create' }}</button>
+    <a href="{{ url_for('admin_faqs') }}" role="button" class="secondary">Cancel</a>
+  </form>
+</section>
+{% endblock %}

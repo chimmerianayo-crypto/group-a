@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h2>Ask about banking topics</h2>
+  <div class="chat-box" id="chat-box">
+    <div class="msg-bot">Ask me a question about accounts, cards, online banking, fees, etc.</div>
+  </div>
+  <form id="chat-form">
+    <label for="user-input">Your question</label>
+    <input id="user-input" type="text" placeholder="Type your question, a number (1-N), or g N for global list (e.g. g 12)" required />
+    <button type="submit">Send</button>
+  </form>
+</section>
+<section>
+  <h3>All Questions</h3>
+  <small>Tip: type "g N" (e.g., g 5) to open #N from this list.</small>
+  <div id="all-questions"></div>
+</section>
+<script>
+  const chatBox = document.getElementById('chat-box');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('user-input');
+  const allQuestionsDiv = document.getElementById('all-questions');
+
+  function addUserMessage(text){
+    const el = document.createElement('div');
+    el.className = 'msg-user';
+    el.textContent = text;
+    chatBox.appendChild(el);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  let lastResults = [];
+  let allFaqs = [];
+
+  function addBotFAQs(title, faqs){
+    lastResults = faqs || [];
+    const head = document.createElement('div');
+    head.className = 'msg-bot';
+    const numbered = (lastResults.length > 0)
+      ? `\nType a number (1-${lastResults.length}) to view the answer, or ask another question.`
+      : '';
+    head.textContent = title + numbered;
+    chatBox.appendChild(head);
+    lastResults.forEach((f, idx) => {
+      const card = document.createElement('div');
+      card.className = 'faq-card';
+      card.innerHTML = `<strong>${idx + 1}. ${f.question}</strong><br/><small>${f.category || ''}</small>`;
+      chatBox.appendChild(card);
+    });
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function showAnswerInline(faq) {
+    const head = document.createElement('div');
+    head.className = 'msg-bot';
+    head.textContent = faq.question;
+    chatBox.appendChild(head);
+
+    const ans = document.createElement('div');
+    ans.className = 'faq-card';
+    ans.innerHTML = `<p>${faq.answer}</p>`;
+    chatBox.appendChild(ans);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  async function loadAllFaqs(){
+    try {
+      const res = await fetch('/api/faqs');
+      allFaqs = await res.json();
+      renderAllFaqs();
+    } catch (e) {
+      allQuestionsDiv.textContent = 'Failed to load questions.';
+    }
+  }
+
+  function renderAllFaqs(){
+    allQuestionsDiv.innerHTML = '';
+    if (!allFaqs || allFaqs.length === 0){
+      allQuestionsDiv.textContent = 'No questions available.';
+      return;
+    }
+    const list = document.createElement('div');
+    allFaqs.forEach((f, idx) => {
+      const item = document.createElement('div');
+      item.className = 'faq-card';
+      item.style.cursor = 'pointer';
+      item.innerHTML = `<strong>${idx + 1}. ${f.question}</strong><br/><small>${f.category || ''}</small>`;
+      item.addEventListener('click', () => showAnswerInline(f));
+      list.appendChild(item);
+    });
+    allQuestionsDiv.appendChild(list);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = input.value.trim();
+    if(!msg) return;
+    addUserMessage(msg);
+    input.value = '';
+
+    // Global selection: "g N" or "global N"
+    const gMatch = msg.match(/^(?:g|global)\s*(\d+)$/i);
+    if (gMatch) {
+      const gNum = parseInt(gMatch[1], 10);
+      if (!isNaN(gNum) && gNum >= 1 && gNum <= allFaqs.length) {
+        showAnswerInline(allFaqs[gNum - 1]);
+        return;
+      }
+    }
+
+    // If user enters a number referring to the latest list, show that answer directly.
+    const num = parseInt(msg, 10);
+    if (!isNaN(num) && num >= 1 && num <= lastResults.length) {
+      showAnswerInline(lastResults[num - 1]);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        addBotFAQs(data.message || 'Sorry, something went wrong.', []);
+        return;
+      }
+      addBotFAQs(data.message, data.answers || []);
+    } catch (err) {
+      addBotFAQs('Network error. Please try again later.', []);
+    }
+  });
+// Load the global list on page load
+  loadAllFaqs();
+</script>
+{% endblock %}

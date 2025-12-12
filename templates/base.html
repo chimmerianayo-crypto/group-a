@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bank FAQ Chatbot</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    .chat-container { max-width: 860px; margin: 2rem auto; }
+    .chat-box { border: 1px solid #e0e0e0; border-radius: 8px; padding: 1rem; min-height: 280px; background: #fff; }
+    .msg-user { background: #e8f0fe; padding: .5rem .75rem; border-radius: 6px; margin: .25rem 0; }
+    .msg-bot { background: #f1f8e9; padding: .75rem; border-radius: 6px; margin: .5rem 0; }
+    .faq-card { border: 1px solid #ececec; border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; background: #fafafa; }
+    .topbar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <nav class="container-fluid">
+    <ul>
+      <li><strong>Bank FAQ Chatbot</strong></li>
+    </ul>
+    <ul>
+      <li><a href="/">Chat</a></li>
+      <li><a href="/admin/faqs">Admin</a></li>
+      <li><a target="_blank" href="https://flask.palletsprojects.com/">Flask Docs</a></li>
+    </ul>
+  </nav>
+  <main class="container chat-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div>
+          {% for category, message in messages %}
+            <article class="{{ 'msg-bot' if category=='success' else 'msg-user' }}">{{ message }}</article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

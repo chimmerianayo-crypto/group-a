@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <div class="topbar">
+    <h2>Manage FAQs</h2>
+    <a href="{{ url_for('admin_new_faq') }}" role="button">+ New FAQ</a>
+  </div>
+  {% if faqs %}
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Question</th>
+        <th>Category</th>
+        <th>Keywords</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in faqs %}
+      <tr>
+        <td>{{ f.id }}</td>
+        <td>{{ f.question }}</td>
+        <td>{{ f.category or '' }}</td>
+        <td>{{ f.keywords or '' }}</td>
+        <td>
+          <a href="{{ url_for('admin_edit_faq', faq_id=f.id) }}">Edit</a>
+          <form action="{{ url_for('admin_delete_faq', faq_id=f.id) }}" method="post" style="display:inline" onsubmit="return confirm('Delete this FAQ?');">
+            <button type="submit" class="contrast">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p>No FAQs yet. Create one.</p>
+  {% endif %}
+</section>
+{% endblock %}
